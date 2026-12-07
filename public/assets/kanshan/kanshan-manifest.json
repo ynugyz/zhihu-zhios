@@ -1,0 +1,37 @@
+{
+  "enabled": true,
+  "ipNotice": "刘看山官方透明动态素材，仅限知乎黑客松 S3 比赛期间展示使用；赛后将 enabled 置为 false 即可零残留剥离。",
+  "defaultMood": "greeting",
+  "moods": {
+    "greeting": {
+      "label": "打招呼",
+      "file": "/assets/kanshan/wave.gif",
+      "line": "先押 1 秒直觉，再拖实验台滑块亲手验真。"
+    },
+    "idle": {
+      "label": "待机",
+      "file": "/assets/kanshan/idle.gif",
+      "line": "赞同收藏只是开始，边界条件一拖便知。"
+    },
+    "falsified": {
+      "label": "晃悠",
+      "file": "/assets/kanshan/sway.gif",
+      "line": "很有把握地押偏啦！看朱红标线差了多少？"
+    },
+    "exploring": {
+      "label": "电脑",
+      "file": "/assets/kanshan/laptop.gif",
+      "line": "正在实时重算边界参数与直觉偏差 Δ…"
+    },
+    "collection": {
+      "label": "瞌睡",
+      "file": "/assets/kanshan/doze.gif",
+      "line": "唤醒吃灰收藏夹：测测哪篇只是“以为懂了”。"
+    },
+    "verified": {
+      "label": "运球",
+      "file": "/assets/kanshan/dribble.gif",
+      "line": "亲手证伪达成！可导出认知体检签回流社区。"
+    }
+  }
+}

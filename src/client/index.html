@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="swiss-paper">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>知悟 · ZhiOS — 知乎活真源上的 30 秒盲押验真 × 一句闭卷</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23D12B1E'/%3E%3Crect x='6' y='6' width='52' height='52' fill='none' stroke='%23FCFBF8' stroke-width='2.5'/%3E%3Ctext x='32' y='45' font-family='serif' font-size='35' font-weight='800' fill='%23FCFBF8' text-anchor='middle'%3E%E6%82%9F%3C/text%3E%3C/svg%3E">
+  <script>
+    (function () {
+      function norm(v) {
+        if (v === 'swiss-paper' || v === 'paper' || v === 'light' || v === 'colorblock-pop') return 'swiss-paper';
+        if (v === 'swiss-ink' || v === 'ink' || v === 'dark' || v === 'dark-arcade') return 'swiss-ink';
+        return null;
+      }
+      try {
+        var q = norm(new URLSearchParams(window.location.search).get('theme'));
+        var s = norm(localStorage.getItem('zhios.theme')) || norm(localStorage.getItem('zhilab.theme'));
+        document.documentElement.setAttribute('data-theme', q || s || 'swiss-paper');
+      } catch (_) {
+        document.documentElement.setAttribute('data-theme', 'swiss-paper');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles/swiss-monograph.css">
+</head>
+<body>
+  <!-- 顶部瑞士专著刊头栏 -->
+  <header class="zl-header" aria-label="知悟 ZhiOS 顶栏">
+    <div class="zl-header-inner">
+      <div class="brand-cluster">
+        <div class="brand-seal" aria-hidden="true">悟</div>
+        <div class="brand-title-group">
+          <span class="brand-title">知悟 · <em>ZhiOS</em></span>
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span class="brand-positioning">知乎活真源上的 30 秒盲押验真 × 一句闭卷</span>
+          <span class="mode-status-pill" id="mode-badge" data-state="offline" data-testid="mode-badge">离线体验 · 免登录直玩</span>
+        </div>
+      </div>
+
+      <!-- 顶栏核心入口 + 右上角一键切换「暖纸 ↔ 深墨」主题开关 -->
+      <div class="topbar-actions">
+        <button type="button" class="swiss-btn swiss-btn--subtle" id="btn-blindbox" data-testid="btn-blindbox">
+          <span>随机抽题</span>
+        </button>
+        <button type="button" class="swiss-btn" id="btn-explorer" data-testid="btn-explorer">
+          <span>知乎探索</span>
+        </button>
+        <button type="button" class="swiss-btn" id="btn-dustbox" data-testid="btn-dustbox">
+          <span>拯救吃灰收藏夹</span>
+          <span class="badge-counter" id="dust-count-badge">4</span>
+        </button>
+        <button
+          type="button"
+          class="theme-switch-btn"
+          id="btn-theme-toggle"
+          data-testid="theme-toggle"
+          role="switch"
+          aria-checked="false"
+          aria-label="一键切换暖纸与深墨主题"
+          title="一键切换暖纸与深墨主题"
+        >
+          <span class="th-pill th-pill--paper">暖纸</span>
+          <span class="th-pill th-pill--ink">深墨</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- 四态容错降级提示横幅（正常态隐藏，429/超时/空结果时以柔和暖琥珀显现） -->
+    <div class="resilience-banner" id="resilience-banner" data-testid="resilience-banner" hidden></div>
+
+    <!-- 5 张实验卡带精简索引栏（选中态 3px 瑞士红顶边，未选中降噪退后） -->
+    <nav class="cartridge-strip" id="cartridge-strip" role="tablist" aria-label="反直觉实验卡带索引">
+      <!-- JS 渲染 5 张卡带 -->
+    </nav>
+
+    <!-- 首屏极简瑞士单行活真源直拆入口栏（贴链接 / 输任意话题 / 点今日热榜 1 键直拆） -->
+    <section class="live-command-bar" id="live-command-bar" data-testid="live-command-bar" aria-label="知乎活真源直拆入口">
+      <span class="live-cmd-label">活真源直拆</span>
+      <form class="live-cmd-form" id="hero-live-form">
+        <input
+          type="text"
+          class="live-cmd-input"
+          id="hero-live-input"
+          data-testid="hero-live-input"
+          maxlength="220"
+          autocomplete="off"
+          placeholder="粘贴 zhihu.com/question/... 链接，或输入任意知乎热议话题（如：新能源价格战 / 延迟退休）"
+          aria-label="粘贴知乎问题链接或输入任意知乎热议话题"
+        >
+        <button type="submit" class="swiss-btn swiss-btn--cinnabar live-cmd-submit" id="hero-live-submit" data-testid="hero-live-submit">
+          拆解实验台 →
+        </button>
+      </form>
+      <div class="live-hot-strip" id="hero-hot-chips" data-testid="hero-hot-chips" role="group" aria-label="今日知乎热榜一键直拆">
+        <!-- JS 从 /api/hot 动态渲染今日热榜一键芯片 -->
+      </div>
+    </section>
+
+    <!-- 瑞士学术专著主画页（单页渐进式三幕展开，零页面跳转） -->
+    <main class="board-frame" id="board-frame" data-accent="cinnabar" data-stage-mode="locked" tabindex="-1">
+      <!-- 1. 巨幅瑞士大气题头：44-52px 朱砂索引号 + 32-38px 超粗展示标题 + 2px 粗黑建筑底线 -->
+      <div class="topic-banner" id="topic-banner">
+        <div class="topic-banner-main">
+          <span class="hero-index-num" id="hero-index-num" aria-hidden="true">01 /</span>
+          <div class="hero-title-stack">
+            <div class="hero-eyebrow-row">
+              <span class="hero-cart-pill" id="hero-cart-pill">CART 01 · 概率盲盒</span>
+              <span class="hero-stand-hint">本页渐进推演 · 零跳转直觉校准</span>
+              <a class="origin-link" id="hero-origin-link" href="https://www.zhihu.com/search?type=content&amp;q=%E7%BD%95%E8%A7%81%E7%97%85%E6%A3%80%E6%B5%8B%E5%87%86%E7%A1%AE%E7%8E%87%E9%AB%98%E8%BE%BE%2099%25%20%E6%B5%8B%E5%87%BA%E9%98%B3%E6%80%A7%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E7%9C%9F%E6%82%A3%E7%97%85%E6%A6%82%E7%8E%87%E5%8F%AF%E8%83%BD%E8%BF%9E%2010%25%20%E9%83%BD%E4%B8%8D%E5%88%B0%EF%BC%9F" target="_blank" rel="noopener noreferrer">知乎搜索该议题 ↗</a>
+            </div>
+            <h1 class="hero-question-title" id="hero-question-title">罕见病检测准确率高达 99% 测出阳性，为什么真患病概率可能连 10% 都不到？</h1>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 多派核心立场对照区：默认折叠为单行摘要条，本页点击平滑展开三列观点与来源 -->
+      <section class="camps-drawer" id="camps-drawer" data-testid="camps-drawer" aria-label="多派核心立场对照">
+        <button
+          type="button"
+          class="camps-summary-bar"
+          id="btn-toggle-camps"
+          data-testid="btn-toggle-camps"
+          aria-expanded="false"
+          aria-controls="camps-row"
+        >
+          <span class="camps-summary-left">
+            <span class="camps-summary-title" id="camps-summary-title">三派核心立场</span>
+            <span class="camps-provenance-pill" id="camps-provenance-pill" data-testid="camps-provenance-pill">演示样本 · 非知乎真实回答</span>
+            <span class="camps-summary-tags" id="camps-summary-tags">
+              <!-- JS 渲染 3 枚精简立场胶囊 -->
+            </span>
+          </span>
+          <span class="camps-summary-cue" id="camps-summary-cue">（演示样本 · 点此展开立场对照 ▾）</span>
+        </button>
+
+        <div class="camps-row" id="camps-row" role="region" aria-label="多派核心立场与来源卡片" hidden>
+          <!-- JS 渲染 3 派完整观点卡 -->
+        </div>
+      </section>
+
+      <!-- 3. 本页渐进式主舞台（锁盘态聚焦 STAGE 01；开箱态 STAGE 02 62% + VERDICT 38% 升格主角） -->
+      <div class="console-deck" id="console-deck">
+        <!-- 幕一：STAGE 01 · 1 秒直觉盲押（开箱后自动收窄为单行状态栏，可点此重押） -->
+        <section class="stage1-panel" id="stage1-panel" aria-labelledby="stage1-heading">
+          <button
+            type="button"
+            class="stage-collapsed-bar stage-collapsed-bar--stage1"
+            id="btn-expand-stage1"
+            data-testid="stage1-collapsed-bar"
+            aria-expanded="false"
+            aria-controls="stage1-body"
+            hidden
+          >
+            <span class="stage-bar-left">
+              <span class="step-chip step-chip--cinnabar">STAGE 01</span>
+              <strong class="stage-bar-main" id="stage1-collapsed-summary">STAGE 01 · 已盲押 50%</strong>
+              <span class="stage-bar-subpill" id="stage1-collapsed-conf">很有把握</span>
+            </span>
+            <span class="stage-bar-cue">（点此展开重押 ▾）</span>
+          </button>
+
+          <div class="zone-bet" id="stage1-body">
+            <div class="section-head-bar">
+              <div class="section-title-group">
+                <span class="step-chip step-chip--cinnabar">STAGE 01</span>
+                <h2 class="section-heading" id="stage1-heading">1 秒直觉盲押</h2>
+              </div>
+              <div class="stage1-right-meta">
+                <div class="conf-capsule" id="conf-group" role="radiogroup" aria-label="直觉把握度">
+                  <button type="button" class="conf-pill is-active" role="radio" data-conf="high" aria-checked="true">很有把握</button>
+                  <button type="button" class="conf-pill" role="radio" data-conf="guess" aria-checked="false">凭感觉猜</button>
+                </div>
+                <span class="status-pill" id="step1-status-tag">先选档位锁定第一直觉</span>
+                <button type="button" class="collapse-ref-btn" id="btn-collapse-stage1" hidden>▴ 收起盲押台</button>
+              </div>
+            </div>
+
+            <div class="bet-deck-grid">
+              <!-- 瑞士精密半圆刻度仪 -->
+              <div class="gauge-module" aria-hidden="true">
+                <svg class="gauge-svg" viewBox="0 0 164 100">
+                  <path class="gauge-track-bg" d="M 18 84 A 64 64 0 0 1 146 84" fill="none" stroke-width="11" stroke-linecap="butt"/>
+                  <path class="gauge-arc-low" d="M 18 84 A 64 64 0 0 1 58 25" fill="none" stroke-width="5" stroke-linecap="butt"/>
+                  <path class="gauge-arc-mid" d="M 62 23 A 64 64 0 0 1 102 23" fill="none" stroke-width="5" stroke-linecap="butt"/>
+                  <path class="gauge-arc-high" d="M 106 25 A 64 64 0 0 1 146 84" fill="none" stroke-width="5" stroke-linecap="butt"/>
+                  <g id="dial-needle-group" transform="rotate(0, 82, 84)">
+                    <polygon class="gauge-needle" points="82,20 79,84 85,84" stroke-width="1" stroke-linejoin="round"/>
+                  </g>
+                  <circle class="gauge-hub" cx="82" cy="84" r="8" stroke-width="1.5"/>
+                  <circle class="gauge-hub-dot" cx="82" cy="84" r="3"/>
+                </svg>
+                <div class="gauge-readout" id="dial-readout">未押注 ?</div>
+              </div>
+
+              <!-- 4 枚疏朗刻度筹码 + 朱砂主开箱按钮 -->
+              <div class="chips-action-zone">
+                <p class="bet-question-prompt" id="bet-prompt-text"></p>
+                <div class="chips-row" id="bet-capsules" role="radiogroup" aria-label="直觉盲押档位">
+                  <!-- JS 渲染 4 枚刻度档位 -->
+                </div>
+                <div class="reveal-bar">
+                  <button type="button" class="swiss-btn swiss-btn--cinnabar swiss-btn--reveal" id="btn-reveal" data-testid="btn-reveal">
+                    <span>揭晓真值 · 开箱验算</span>
+                  </button>
+                  <span class="reveal-hint" id="step1-micro-tip">盲押前锁盘防剧透 · 选定筹码点揭晓即刻在本页展开验算</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 幕二（左宽幅 62%）：STAGE 02 交互实验图版（初始收拢为预览栏，开箱后升格绝对主角） -->
+        <section class="stage2-panel" id="stage2-panel" aria-labelledby="stage2-heading">
+          <button
+            type="button"
+            class="stage-collapsed-bar stage-collapsed-bar--stage2"
+            id="btn-expand-stage2"
+            data-testid="stage2-preview-bar"
+            aria-expanded="false"
+            aria-controls="stage2-body"
+          >
+            <span class="stage-bar-left">
+              <span class="step-chip step-chip--pine">STAGE 02 /</span>
+              <strong class="stage-bar-main" id="stage2-preview-title">交互实验图版</strong>
+            </span>
+            <span class="stage-bar-cue">— 盲押开箱后自动展开 · 或点此直接试玩 ▾</span>
+          </button>
+
+          <div class="stage2-expanded-wrap" id="stage2-body" hidden>
+            <div class="zone-divider">
+              <div class="section-title-group">
+                <span class="step-chip step-chip--pine">STAGE 02</span>
+                <h2 class="section-heading" id="stage2-heading">物理天平与双色样本对照舱</h2>
+              </div>
+              <div class="stage2-controls-top">
+                <button type="button" class="sister-switch-btn" id="btn-sister-toggle" data-testid="btn-switch-sister" hidden>
+                  切姊妹图版：债券久期凸性 →
+                </button>
+                <div class="preset-switch-group" id="preset-pills" role="group" aria-label="无剧透实验场景预设">
+                  <!-- JS 渲染无剧透预设 -->
+                </div>
+                <button type="button" class="collapse-ref-btn" id="btn-collapse-stage2" hidden>▴ 收起图版</button>
+              </div>
+            </div>
+
+            <div class="zone-lab">
+              <div class="physics-chamber" id="toy-canvas-stage" data-testid="lab-stage">
+                <!-- JS 渲染当前卡带的瑞士专著图版 -->
+              </div>
+
+              <div class="faders-bay" id="sliders-deck">
+                <div class="lock-strip" id="sliders-lock-banner" data-testid="spoiler-lock-banner">
+                  <span>防剧透锁盘中：请先在上方选定直觉档位并点「揭晓真值」，或</span>
+                  <button type="button" class="unlock-inline-btn" id="btn-quick-unlock" data-testid="btn-quick-unlock">直接解锁试玩</button>
+                </div>
+                <div class="faders-grid is-locked" id="sliders-list">
+                  <!-- JS 渲染 3 根拨杆 -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 右侧栏（38%）：VERDICT 巨幅认知偏差体检单 + 瘦身版看山标本观察窗 -->
+        <aside class="side-referee-console" id="right-stage-rail" aria-label="认知偏差体检单与看山标本观察窗">
+          <!-- VERDICT 认知偏差体检单（初始态随 STAGE 02 收拢，开箱后升格右侧 38% 主角） -->
+          <div class="verdict-screen-bay" id="verdict-bay" hidden>
+            <div class="section-head-bar">
+              <div class="section-title-group">
+                <span class="step-chip step-chip--cinnabar">VERDICT</span>
+                <h2 class="section-heading">认知偏差体检单</h2>
+              </div>
+              <span class="verdict-state-tag" id="step3-badge">待启封</span>
+            </div>
+
+            <!-- 提前试玩未盲押态：档案封缄盒 -->
+            <div class="vault-locked-box" id="mystery-pack" data-testid="vault-locked">
+              <div class="perforation-hint" aria-hidden="true">─── 盲押后启封直觉偏差 Δ 与前提归因单 ───</div>
+              <div class="vault-code-display" aria-label="盲押锁盘待揭晓">
+                <span class="vault-digit">?</span>
+                <span class="vault-digit">?</span>
+                <span class="vault-dot">.</span>
+                <span class="vault-digit">?</span>
+                <span class="vault-unit" id="vault-unit">%</span>
+              </div>
+              <p class="vault-desc" id="mystery-desc">
+                选定直觉档位并点击 <strong>「揭晓真值」</strong>，即刻核算直觉偏差 <strong>Δ</strong>、答主隐含前提归因与 <strong>3:4 认知验真战报</strong>。
+              </p>
+              <button type="button" class="swiss-btn swiss-btn--cinnabar vault-shortcut-btn" id="btn-mystery-shortcut" data-testid="btn-mystery-shortcut">
+                随手盲押 50% · 当场启封验算
+              </button>
+            </div>
+
+            <!-- 开箱后：巨幅 Δ 认知偏差体检单 -->
+            <div class="battle-report-box" id="battle-report" data-testid="battle-report" hidden>
+              <div class="jackpot-score-box" id="jackpot-score-box">
+                <div class="jackpot-top-meta">
+                  <span class="jackpot-rank-tag" id="verdict-rank-sticker">直觉偏差显著 · 亲手证伪误区</span>
+                  <span class="jackpot-sub" id="verdict-conf-sub">INTUITION DELTA · 高把握偏差</span>
+                </div>
+                <strong class="jackpot-big-delta" id="report-delta-big" data-testid="report-delta-big">-41.0%</strong>
+              </div>
+
+              <div class="stat-cells-row">
+                <div class="stat-cell stat-cell--bet">
+                  <span class="stat-cell-label">你的盲押</span>
+                  <strong class="stat-cell-val" id="report-bet-val" data-testid="report-bet-val">50%</strong>
+                </div>
+                <div class="stat-cell stat-cell--truth">
+                  <span class="stat-cell-label">实验真值</span>
+                  <strong class="stat-cell-val" id="report-truth-val" data-testid="report-truth-val">9.02%</strong>
+                </div>
+                <div class="stat-cell stat-cell--delta">
+                  <span class="stat-cell-label">直觉偏差 Δ</span>
+                  <strong class="stat-cell-val" id="report-delta-val" data-testid="report-delta-val">-41.0%</strong>
+                </div>
+              </div>
+
+              <p class="insight-punchline" id="report-punchline"></p>
+
+              <!-- 一句话破局结论（诚实标注来源：直答实时补评 / 前提要点拆解） -->
+              <div class="zhida-oneliner-bar" id="report-zhida-oneliner" data-testid="verdict-zhida-oneliner" hidden>
+                <span class="zhida-oneliner-source" id="report-zhida-source" data-testid="verdict-zhida-source">前提要点拆解</span>
+                <span class="zhida-oneliner-text" id="report-zhida-text" data-testid="verdict-zhida-text"></span>
+              </div>
+
+              <!-- 证伪归因（评论区误区 + 答主隐含前提） -->
+              <div class="falsify-attribution" id="falsify-attribution" data-testid="falsify-callout"></div>
+
+              <!-- 渐进折叠栏 ②：知乎评论区神评草稿（本页点击展开预览，主按钮保持一眼可见） -->
+              <div class="zhihu-quote-drawer" id="quote-drawer">
+                <button
+                  type="button"
+                  class="quote-drawer-toggle"
+                  id="btn-toggle-quote"
+                  data-testid="btn-toggle-quote"
+                  aria-expanded="false"
+                  aria-controls="quote-drawer-body"
+                >
+                  <span class="quote-drawer-title">知乎评论区神评草稿</span>
+                  <span class="quote-drawer-cue">（<span class="quote-len-tag" id="draft-len-badge">88/120 字</span> · <span id="quote-cue-text">点此展开预览与复制 ▾</span>）</span>
+                </button>
+                <div class="quote-drawer-body" id="quote-drawer-body" hidden>
+                  <p class="zhihu-quote-body" id="report-comment-draft"></p>
+                </div>
+              </div>
+
+              <!-- 主操作按钮保持一眼可见不藏深 -->
+              <div class="report-export-actions">
+                <button type="button" class="swiss-btn swiss-btn--cinnabar" id="btn-export-png" data-testid="btn-export-png">
+                  <span id="export-btn-label">导出 3:4 战报签</span>
+                </button>
+                <button type="button" class="swiss-btn swiss-btn--pine" id="btn-copy-comment" data-testid="btn-copy-draft">
+                  <span>复制知乎神评</span>
+                </button>
+              </div>
+
+              <div class="report-sub-actions">
+                <button type="button" class="sub-link-btn" id="btn-copy-share" data-testid="btn-copy-share">复制自包含分享链</button>
+                <button type="button" class="sub-link-btn" id="btn-open-dossier">本机验真记录 (<span id="dossier-count">0</span>)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- FIG. K-01 看山标本观察窗（瘦身版：保持 PLATE · K01 标本感，默认收起 5 枚小动作键） -->
+          <div class="referee-bay" id="referee-bay">
+            <div class="section-head-bar referee-head-bar">
+              <div class="section-title-group">
+                <span class="step-chip">FIG. K-01</span>
+                <h2 class="section-heading">看山标本观察窗</h2>
+              </div>
+              <div class="referee-head-actions">
+                <span class="referee-status-pill" id="kanshan-mood-pill">● 待命观察</span>
+                <button type="button" class="collapse-ref-btn" id="btn-toggle-kanshan" aria-expanded="true" title="折叠或展开看山观察窗">▾ 收起</button>
+              </div>
+            </div>
+
+            <div class="specimen-console-row" id="referee-body">
+              <div class="specimen-frame" id="kanshan-bezel">
+                <div class="specimen-screen" id="kanshan-gif-frame">
+                  <img
+                    src="/assets/kanshan/wave.gif"
+                    alt="刘看山观察员实时状态"
+                    width="72"
+                    height="72"
+                    class="specimen-gif"
+                    id="kanshan-img"
+                  >
+                </div>
+                <span class="specimen-caption" aria-hidden="true">PLATE · K01</span>
+              </div>
+
+              <div class="referee-dialogue-col">
+                <p class="referee-speech" id="kanshan-speech-text">
+                  知乎上近九成读者看到「99% 准确率阳性」第一反应都会高估患病率。先选一枚档位测测你的第一直觉。
+                </p>
+                <div class="mood-toggle-bar">
+                  <button
+                    type="button"
+                    class="mood-drawer-btn"
+                    id="btn-toggle-moods"
+                    data-testid="btn-toggle-moods"
+                    aria-expanded="false"
+                    aria-controls="mood-keys-row"
+                  >互动动作 ▾</button>
+                </div>
+                <div class="mood-keys-row" id="mood-keys-row" role="group" aria-label="切换刘看山观察员状态" hidden>
+                  <button type="button" class="mood-key is-selected" data-mood="greeting" data-gif="wave.gif" data-say="先选定一枚直觉档位，再拨动下方参数核验边界。">招手</button>
+                  <button type="button" class="mood-key" data-mood="exploring" data-gif="laptop.gif" data-say="正在对照多派核心立场与隐含前提实时核算偏差 Δ…">算账</button>
+                  <button type="button" class="mood-key" data-mood="verified" data-gif="dribble.gif" data-say="拨动左侧三根参数杆，亲眼观察结论何时越过临界线反转。">印证</button>
+                  <button type="button" class="mood-key" data-mood="falsified" data-gif="sway.gif" data-say="直觉被基率稀释了吧！可导出 3:4 认知战报记录本次勘误。">勘误</button>
+                  <button type="button" class="mood-key" data-mood="idle" data-gif="idle.gif" data-say="静默观察中：赞同与收藏只是起点，亲手验真才算内化。">静观</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- 4. 渐进折叠栏 ①：STAGE 03 / 一句闭卷复述核验（本页点击展开 15 秒自测） -->
+      <section class="recall-stage-bay" id="recall-bay" data-testid="recall-stage-bay" aria-labelledby="stage3-heading">
+        <button
+          type="button"
+          class="stage-collapsed-bar stage-collapsed-bar--stage3"
+          id="btn-toggle-stage3"
+          data-testid="btn-toggle-stage3"
+          aria-expanded="false"
+          aria-controls="recall-drawer-body"
+        >
+          <span class="stage-bar-left" id="stage3-title-group">
+            <span class="step-chip step-chip--pine">STAGE 03 /</span>
+            <span class="stage-bar-heading" id="stage3-heading">一句闭卷复述核验</span>
+            <span class="stage3-points-preview" id="stage3-points-preview" data-testid="stage3-points-preview"></span>
+          </span>
+          <span class="stage-bar-right">
+            <span class="stage-bar-cue" id="stage3-toggle-cue">（点此展开 15 秒自测 ▾）</span>
+            <span class="recall-state-pill" id="recall-state-pill" data-testid="recall-state-pill">即时核验</span>
+          </span>
+        </button>
+
+        <div class="recall-drawer-body" id="recall-drawer-body" hidden>
+          <div class="recall-compose-col">
+            <p class="recall-sub-desc">用 1–2 句自己的话讲清结论与反转前提（不逼写长文，可点快捷样句即刻核验）</p>
+
+            <!-- 快捷样句一键试测（3 枚红/黄/绿文字芯片） -->
+            <div class="recall-sample-strip" id="recall-sample-strip" role="group" aria-label="快捷样句一键试测">
+              <button type="button" class="recall-sample-chip recall-sample-chip--red" data-recall-sample="red" data-testid="recall-chip-red">
+                填一段常见踩坑说法（测红灯）
+              </button>
+              <button type="button" class="recall-sample-chip recall-sample-chip--yellow" data-recall-sample="yellow" data-testid="recall-chip-yellow">
+                填一段漏前提说法（测黄灯）
+              </button>
+              <button type="button" class="recall-sample-chip recall-sample-chip--green" data-recall-sample="green" data-testid="recall-chip-green">
+                填一段精准复述（测绿灯）
+              </button>
+            </div>
+
+            <!-- 1 个紧凑输入框 + 核验复述主按钮 -->
+            <form class="recall-form" id="recall-form" data-testid="recall-form">
+              <input
+                type="text"
+                class="recall-input"
+                id="recall-input"
+                data-testid="recall-input"
+                maxlength="280"
+                autocomplete="off"
+                placeholder="输入 1–2 句结论与反转前提，或点上方样句一键核验…"
+                aria-label="用 1 到 2 句自己的话输入闭卷复述"
+              >
+              <button type="submit" class="swiss-btn swiss-btn--cinnabar recall-submit-btn" id="btn-recall-submit" data-testid="btn-recall-submit">
+                核验复述
+              </button>
+            </form>
+          </div>
+
+          <div class="recall-feedback-col">
+            <div class="recall-idle-guide" id="recall-idle-guide">
+              <span class="recall-idle-eyebrow">RUBRIC · 三要点闭卷核验待命</span>
+              <p class="recall-idle-text" id="recall-idle-text">
+                点击左侧红 / 黄 / 绿快捷样句，或输入 1–2 句自己的话，即时逐项核对核心前提与反转边界。
+              </p>
+            </div>
+
+            <!-- 核验后：三色诊断条 + 3 条要点逐项核对 + 一句追问提醒 -->
+            <div class="recall-result-box" id="recall-result-box" data-testid="recall-result-box" hidden>
+              <div class="recall-verdict-strip" id="recall-verdict-strip" data-testid="recall-verdict-strip" data-grade="green">
+                <div class="recall-verdict-main">
+                  <span class="recall-verdict-mark" id="recall-verdict-mark" aria-hidden="true">✓</span>
+                  <strong class="recall-verdict-title" id="recall-verdict-title">绿灯过关 · 三要点齐备</strong>
+                </div>
+                <span class="recall-mode-tag" id="recall-mode-tag" data-testid="recall-mode-tag">即时核验</span>
+              </div>
+
+              <p class="recall-summary-line" id="recall-summary-line" data-testid="recall-summary-line"></p>
+
+              <ul class="recall-points-list" id="recall-points-list" data-testid="recall-points-list">
+                <!-- JS 渲染 3 条要点（✓ 松绿 / △ 琥珀 / × 朱砂） -->
+              </ul>
+
+              <div class="recall-coaching-bar" id="recall-coaching-bar" data-testid="recall-coaching-bar"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 锁盘态专属：三幕验真协议条（开箱或展开 STAGE 02 后自动隐藏） -->
+    <section
+      class="protocol-strip"
+      id="protocol-strip"
+      data-testid="protocol-strip"
+      aria-label="三幕验真协议说明"
+    >
+      <div class="protocol-head">
+        <span class="protocol-head-title">WORKFLOW · 三幕验真协议</span>
+        <span class="protocol-head-meta">知乎活真源 × 90 秒闭环</span>
+      </div>
+      <div class="protocol-grid">
+        <div class="protocol-col">
+          <div class="protocol-step-head">
+            <span class="protocol-step-num">01 /</span>
+            <strong class="protocol-step-title">盲押破幻觉</strong>
+          </div>
+          <p class="protocol-step-desc">锁盘直觉押注，拒绝“先看答案再以为自己懂了”</p>
+        </div>
+        <div class="protocol-col">
+          <div class="protocol-step-head">
+            <span class="protocol-step-num">02 /</span>
+            <strong class="protocol-step-title">图版查偏差</strong>
+          </div>
+          <p class="protocol-step-desc">5 套交互科学图版 × 多派前提对照，直击直觉偏差 Δ</p>
+        </div>
+        <div class="protocol-col">
+          <div class="protocol-step-head">
+            <span class="protocol-step-num">03 /</span>
+            <strong class="protocol-step-title">一句闭卷验真</strong>
+          </div>
+          <p class="protocol-step-desc">15 秒闭卷复述，即时三色核验真掌握</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 全局常驻：页脚尾注栏（锁盘态与开箱态均常驻，纸/墨双态自适应） -->
+    <footer class="colophon-footer" id="colophon-footer" data-testid="colophon-footer" aria-label="知悟 ZhiOS 尾注">
+      <div class="colophon-brand">
+        <strong class="colophon-name">知悟 · <em>ZhiOS</em></strong>
+        <span class="colophon-sep" aria-hidden="true">·</span>
+        <span class="colophon-tagline">知乎活真源认知验真工作台</span>
+      </div>
+      <div class="colophon-meta">
+        5 组精选专题 + 任意知乎话题直拆 · 暖纸/深墨双态 · 本地隐私留存
+      </div>
+    </footer>
+  </div>
+
+  <!-- 弹窗 1：拯救吃灰收藏夹 + 知乎 OAuth 体检入口 -->
+  <dialog id="dust-dialog" class="zl-dialog" closedby="any" aria-labelledby="dust-dialog-title">
+    <div class="dialog-sheet">
+      <div class="dialog-header">
+        <div class="dialog-brand-row">
+          <div class="dialog-mascot-mini" id="dust-mascot-mini" aria-hidden="true">
+            <img src="/assets/kanshan/doze.gif" alt="" width="40" height="40">
+          </div>
+          <div>
+            <span class="step-chip step-chip--cinnabar">COLLECTION AUDIT · 收藏夹前提验真</span>
+            <h2 id="dust-dialog-title" class="dialog-heading">检出 4 篇高危「以为懂了」的吃灰收藏问答</h2>
+          </div>
+        </div>
+        <button type="button" class="dialog-close-btn" data-close-dialog="dust-dialog" aria-label="关闭吃灰收藏夹弹窗">✕ 关闭</button>
+      </div>
+
+      <div class="dialog-body">
+        <div class="oauth-bar" id="oauth-bar">
+          <span class="oauth-status-text" id="fav-drawer-eyebrow">免登录吃灰收藏夹演练（点选任一卡片直接载入实验台盲押验真）</span>
+          <a class="oauth-action-link" id="fav-login-link" href="/api/auth/login">知乎 OAuth 读取真实收藏 →</a>
+        </div>
+        <div class="dust-grid" id="fav-list-grid">
+          <!-- JS 渲染 4 条吃灰收藏夹问答 -->
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 弹窗 2：知乎探索 / 贴问题链接 / 今日热榜 / 本机验真档案 -->
+  <dialog id="explorer-dialog" class="zl-dialog" closedby="any" aria-labelledby="explorer-dialog-title">
+    <div class="dialog-sheet">
+      <div class="dialog-header">
+        <div>
+          <span class="step-chip step-chip--pine">ZHIHU EXPLORER · 活真源前提拆解</span>
+          <h2 id="explorer-dialog-title" class="dialog-heading">搜知乎关键词 / 贴问题链接 / 选今日热榜直通推演台</h2>
+        </div>
+        <button type="button" class="dialog-close-btn" data-close-dialog="explorer-dialog" aria-label="关闭知乎探索弹窗">✕ 关闭</button>
+      </div>
+
+      <div class="dialog-body">
+        <form class="explorer-form" id="explorer-form">
+          <input
+            type="text"
+            class="explorer-input"
+            id="explorer-input"
+            placeholder="粘贴 zhihu.com/question/... 链接，或输入议题关键词（如：新能源价格战 / 远程办公 RTO / 贝叶斯）"
+            aria-label="知乎问题链接或关键词"
+          >
+          <button type="submit" class="swiss-btn swiss-btn--cinnabar" id="btn-analyze-submit">拆解进推演台</button>
+        </form>
+
+        <div class="explorer-columns">
+          <div class="explorer-col">
+            <h3 class="explorer-subhead">今日知乎热榜（一键切入 CART 05 前提推演）</h3>
+            <div class="hot-list-stack" id="hot-list-grid">
+              <!-- JS 渲染热榜列表 -->
+            </div>
+          </div>
+
+          <div class="explorer-col">
+            <div class="dossier-head-row">
+              <h3 class="explorer-subhead">本机认知验真记录</h3>
+              <button type="button" class="sub-link-btn" id="btn-clear-dossier">清空记录</button>
+            </div>
+            <div class="dossier-stack" id="dossier-list">
+              <!-- JS 渲染本机验真历史 -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 弹窗 3：3:4 认知验真战报预览与保存 -->
+  <dialog id="poster-dialog" class="zl-dialog zl-dialog--poster" closedby="any" aria-labelledby="poster-dialog-title">
+    <div class="dialog-sheet">
+      <div class="dialog-header">
+        <div>
+          <span class="step-chip step-chip--cinnabar" id="poster-theme-chip">3:4 认知验真战报 · 暖纸版</span>
+          <h2 id="poster-dialog-title" class="dialog-heading">知悟 · ZhiOS 认知验真战报</h2>
+        </div>
+        <button type="button" class="dialog-close-btn" data-close-dialog="poster-dialog" aria-label="关闭战报预览弹窗">✕ 关闭</button>
+      </div>
+
+      <div class="dialog-body poster-dialog-body">
+        <div class="poster-canvas-frame">
+          <canvas id="poster-canvas" width="900" height="1200" aria-label="知悟 ZhiOS 3:4 认知验真战报高清画布"></canvas>
+        </div>
+        <div class="poster-download-row">
+          <a id="poster-download-link" class="swiss-btn swiss-btn--cinnabar" download="zhios-audit-card.png" href="#download">
+            保存高清 PNG 战报签（900×1200）
+          </a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast 与无障碍播报 -->
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
