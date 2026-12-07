@@ -2,6 +2,7 @@
 
 > **线上正式体验（AI Works 已上线）**：[https://f6qtuive617b.aiworks.site](https://f6qtuive617b.aiworks.site)  
 > **知乎黑客松 S3 参赛作品页**：[https://www.zhihu.com/hackathon/project/260?activity_code=zhihu_hackathon_2026_p3](https://www.zhihu.com/hackathon/project/260?activity_code=zhihu_hackathon_2026_p3)  
+> **2 分钟 1080p 实机演示视频（Releases）**：[zhihu-zhios-demo-1080p.mp4](https://github.com/ynugyz/zhihu-zhios/releases/tag/v1.0-hackathon-s3)  
 > **参赛队伍**：`Tea` · **赛道**：赛道一 `AI × 知识与探索`（社区 × 知识发现） · **协议**：MIT（源码，见 [LICENSE](LICENSE) 与 [ATTRIBUTION.md](ATTRIBUTION.md)）
 
 # 知悟 · ZhiOS — 知乎活真源上的 30 秒盲押验真 × 一句闭卷
